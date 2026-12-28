@@ -48,5 +48,10 @@ python manage.py test apps.delivery_partners
 - `POST /api/delivery-partners/register/`
 - `GET /api/delivery-partners/check-availability/?email=...`
 - `GET /api/delivery-partners/check-availability/?mobile_number=...`
+- `POST /api/delivery-partners/login/`
+- `GET /api/delivery-partners/profile/` (JWT required)
 - `GET /admin/`
+
+The login endpoint accepts `identifier` (email or mobile number) and `password`,
+and returns access and refresh JWTs.
 

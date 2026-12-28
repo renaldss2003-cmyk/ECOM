@@ -15,7 +15,11 @@
    npm run dev
    ```
 
-4. Open `http://localhost:5173/register`.
+4. Open `http://localhost:5173/register` to register or
+   `http://localhost:5173/login` to sign in.
+
+The dashboard at `http://localhost:5173/dashboard` requires a valid JWT
+stored by the login page.
 
 ## Tests
 

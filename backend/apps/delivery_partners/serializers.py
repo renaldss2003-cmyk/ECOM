@@ -1,10 +1,12 @@
 import os
 import re
 
-from django.contrib.auth import password_validation
+from django.contrib.auth import authenticate, password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users.models import User
 
@@ -254,4 +256,79 @@ class DeliveryPartnerAvailabilitySerializer(serializers.Serializer):
                 "Provide either email or mobile_number."
             )
         return attrs
+
+
+class DeliveryPartnerLoginSerializer(serializers.Serializer):
+    identifier = serializers.CharField(max_length=254)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        identifier = attrs["identifier"].strip()
+        password = attrs["password"]
+
+        if "@" in identifier:
+            lookup = {"email": identifier.lower()}
+        else:
+            lookup = {"mobile_number": identifier}
+
+        try:
+            user = User.objects.select_related("delivery_partner_profile").get(
+                **lookup
+            )
+            profile = user.delivery_partner_profile
+        except (User.DoesNotExist, ObjectDoesNotExist) as exc:
+            raise serializers.ValidationError(
+                {"detail": "Invalid email/mobile number or password."}
+            ) from exc
+
+        authenticated_user = authenticate(
+            request=self.context.get("request"),
+            username=user.email,
+            password=password,
+        )
+        if authenticated_user is None or not authenticated_user.is_active:
+            raise serializers.ValidationError(
+                {"detail": "Invalid email/mobile number or password."}
+            )
+
+        refresh = RefreshToken.for_user(authenticated_user)
+        refresh["full_name"] = authenticated_user.full_name
+        refresh["email"] = authenticated_user.email
+        refresh["verification_status"] = (
+            profile.verification_status
+        )
+
+        return {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "user": {
+                "id": authenticated_user.id,
+                "full_name": authenticated_user.full_name,
+                "email": authenticated_user.email,
+                "mobile_number": authenticated_user.mobile_number,
+                "verification_status": (
+                    profile.verification_status
+                ),
+            },
+        }
+
+
+class DeliveryPartnerProfileSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source="user.id", read_only=True)
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    mobile_number = serializers.CharField(
+        source="user.mobile_number",
+        read_only=True,
+    )
+
+    class Meta:
+        model = DeliveryPartnerProfile
+        fields = (
+            "id",
+            "full_name",
+            "email",
+            "mobile_number",
+            "verification_status",
+        )
 

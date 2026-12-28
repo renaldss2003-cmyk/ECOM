@@ -2,6 +2,8 @@ from django.urls import path
 
 from .views import (
     DeliveryPartnerAvailabilityView,
+    DeliveryPartnerLoginView,
+    DeliveryPartnerProfileView,
     DeliveryPartnerRegistrationView,
 )
 
@@ -18,5 +20,15 @@ urlpatterns = [
         "check-availability/",
         DeliveryPartnerAvailabilityView.as_view(),
         name="check-availability",
+    ),
+    path(
+        "login/",
+        DeliveryPartnerLoginView.as_view(),
+        name="login",
+    ),
+    path(
+        "profile/",
+        DeliveryPartnerProfileView.as_view(),
+        name="profile",
     ),
 ]

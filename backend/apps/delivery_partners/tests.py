@@ -186,3 +186,98 @@ class DeliveryPartnerRegistrationTests(TestCase):
         self.assertFalse(response.data["email_available"])
         self.assertTrue(response.data["mobile_number_available"])
 
+
+class DeliveryPartnerAuthenticationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = get_user_model().objects.create_user(
+            email="partner@example.com",
+            mobile_number="9876543210",
+            full_name="Test Partner",
+            password="StrongPass123!",
+        )
+        self.profile = DeliveryPartnerProfile.objects.create(
+            user=self.user,
+            address="12 Main Road",
+            city="Chennai",
+            state="Tamil Nadu",
+            profile_photo="",
+            vehicle_type=DeliveryPartnerProfile.VehicleType.BICYCLE,
+            identity_proof_document="",
+        )
+
+    def test_login_with_email_returns_tokens_and_partner_profile(self):
+        response = self.client.post(
+            reverse("delivery_partners:login"),
+            {
+                "identifier": "partner@example.com",
+                "password": "StrongPass123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+        self.assertEqual(response.data["user"]["email"], "partner@example.com")
+        self.assertEqual(response.data["user"]["verification_status"], "pending")
+
+    def test_login_with_mobile_number_returns_access_token(self):
+        response = self.client.post(
+            reverse("delivery_partners:login"),
+            {
+                "identifier": "9876543210",
+                "password": "StrongPass123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.data)
+
+    def test_login_rejects_invalid_password(self):
+        response = self.client.post(
+            reverse("delivery_partners:login"),
+            {
+                "identifier": "partner@example.com",
+                "password": "WrongPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("detail", response.data)
+
+    def test_profile_endpoint_requires_valid_jwt(self):
+        login_response = self.client.post(
+            reverse("delivery_partners:login"),
+            {
+                "identifier": "partner@example.com",
+                "password": "StrongPass123!",
+            },
+        )
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {login_response.data['access']}"
+        )
+
+        response = self.client.get(reverse("delivery_partners:profile"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["email"], "partner@example.com")
+        self.assertEqual(response.data["verification_status"], "pending")
+
+    def test_login_rejects_user_without_delivery_partner_profile(self):
+        get_user_model().objects.create_user(
+            email="customer@example.com",
+            mobile_number="9876543211",
+            full_name="Customer",
+            password="StrongPass123!",
+        )
+
+        response = self.client.post(
+            reverse("delivery_partners:login"),
+            {
+                "identifier": "customer@example.com",
+                "password": "StrongPass123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+

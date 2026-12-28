@@ -8,6 +8,14 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  const accessToken = localStorage.getItem("deliveryPartnerAccessToken");
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
+});
+
 export function checkDeliveryPartnerAvailability(params) {
   return api.get("/delivery-partners/check-availability/", { params });
 }
@@ -18,5 +26,30 @@ export function registerDeliveryPartner(formData) {
       "Content-Type": "multipart/form-data",
     },
   });
+}
+
+export function loginDeliveryPartner(identifier, password) {
+  return api.post("/delivery-partners/login/", {
+    identifier,
+    password,
+  });
+}
+
+export function getDeliveryPartnerProfile() {
+  return api.get("/delivery-partners/profile/");
+}
+
+export function saveDeliveryPartnerAuth(data) {
+  localStorage.setItem("deliveryPartnerAccessToken", data.access);
+  localStorage.setItem("deliveryPartnerRefreshToken", data.refresh);
+}
+
+export function clearDeliveryPartnerAuth() {
+  localStorage.removeItem("deliveryPartnerAccessToken");
+  localStorage.removeItem("deliveryPartnerRefreshToken");
+}
+
+export function hasDeliveryPartnerAuth() {
+  return Boolean(localStorage.getItem("deliveryPartnerAccessToken"));
 }
 
