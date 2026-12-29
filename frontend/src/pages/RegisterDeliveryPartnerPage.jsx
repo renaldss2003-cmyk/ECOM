@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { ErrorAlert, SuccessAlert } from "../components/Alert";
 import FileField from "../components/FileField";
@@ -154,6 +155,12 @@ export default function RegisterDeliveryPartnerPage() {
           <p className="mt-2 text-sm text-slate-600">
             Submit your details for administrator verification. Fields marked
             with * are required.
+          </p>
+          <p className="mt-3 text-sm text-slate-600">
+            Already registered?{" "}
+            <Link className="font-semibold text-blue-600" to="/login">
+              Sign in
+            </Link>
           </p>
         </div>
 
