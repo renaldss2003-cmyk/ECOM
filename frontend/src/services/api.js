@@ -8,6 +8,13 @@ const api = axios.create({
   },
 });
 
+const publicApi = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api",
+  headers: {
+    Accept: "application/json",
+  },
+});
+
 api.interceptors.request.use((config) => {
   const accessToken = localStorage.getItem("deliveryPartnerAccessToken");
   if (accessToken) {
@@ -37,6 +44,35 @@ export function loginDeliveryPartner(identifier, password) {
 
 export function getDeliveryPartnerProfile() {
   return api.get("/delivery-partners/profile/");
+}
+
+export function updateDeliveryPartnerProfile(formData) {
+  return api.patch("/delivery-partners/profile/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+}
+
+export function getDeliveryPartnerOrders() {
+  return api.get("/delivery-partners/orders/");
+}
+
+export function updateDeliveryPartnerOrderStatus(orderId, status) {
+  return api.patch(`/delivery-partners/orders/${orderId}/status/`, { status });
+}
+
+export function updateDeliveryPartnerOrderLocation(orderId, latitude, longitude) {
+  return api.patch(`/delivery-partners/orders/${orderId}/location/`, {
+    latitude,
+    longitude,
+  });
+}
+
+export function getPublicOrderTracking(trackingToken) {
+  return publicApi.get(
+    `/delivery-partners/track/${encodeURIComponent(trackingToken)}/`,
+  );
 }
 
 export function saveDeliveryPartnerAuth(data) {
