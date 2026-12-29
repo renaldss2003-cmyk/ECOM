@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.users",
     "apps.delivery_partners",
+    "apps.sellers",
 ]
 
 MIDDLEWARE = [

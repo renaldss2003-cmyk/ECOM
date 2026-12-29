@@ -20,3 +20,15 @@ export function registerDeliveryPartner(formData) {
   });
 }
 
+export function checkSellerAvailability(params) {
+  return api.get("/sellers/check-availability/", { params });
+}
+
+export function registerSeller(formData) {
+  return api.post("/sellers/register/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+}
+
